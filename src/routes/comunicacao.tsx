@@ -125,8 +125,9 @@ function Uploader() {
   const [files, setFiles] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const photos = useQuery(photosQuery(day));
+
   const [editorOpen, setEditorOpen] = useState(false);
+  const photos = useQuery({ ...photosQuery(day), enabled: !editorOpen });
   const [editorCompat, setEditorCompat] = useState(false);
   const [editorReady, setEditorReady] = useState(false);
   const [editorError, setEditorError] = useState("");
@@ -198,14 +199,15 @@ function Uploader() {
     <div className="space-y-8">
       <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-pop)]">
         <div className="flex items-center gap-3"><SlidersHorizontal className="h-7 w-7 text-primary" /><div><h2 className="text-2xl font-bold">LightCraft · ArtCraft</h2><p className="text-sm opacity-80">Estúdio integrado de edição de fotos</p></div></div>
-        <p className="mt-3 text-sm">Edite no próprio navegador. Exporte em JPG, PNG ou WEBP para adicionar à fila de envio abaixo. A publicação continua dependendo do botão Enviar fotos.</p>
+        <p className="mt-3 text-sm">Edite no próprio navegador. No celular, prefira JPG e poucas fotos por vez; arquivos RAW grandes exigem mais memória. Exporte em JPG, PNG ou WEBP para adicionar à fila de envio abaixo. A publicação continua dependendo do botão Enviar fotos.</p>
         <Button className="mt-4" onClick={toggleEditor}>{editorOpen ? "Fechar estúdio" : "Abrir estúdio de edição"}</Button>
         {editorOpen && <div className="fixed inset-0 z-50 flex flex-col bg-[#181818] text-white">
           <div className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="font-bold">LightCraft · Acamps {editorReady ? "• pronto" : "• iniciando"}</span><Button onClick={toggleEditor}>Voltar ao painel</Button></div>
-          {editorError && <div role="alert" className="bg-red-950 p-3 text-sm"><p>{editorError}</p><Button className="mt-2" onClick={() => { setEditorReady(false); setEditorError(""); setEditorCompat(true); if(editorRef.current) editorRef.current.src = "/lightcraft/index.html?host=parent&workers=0&store=idb&v=2&retry=" + Date.now(); }}>Tentar modo compatível</Button></div>}
-          <iframe ref={editorRef} title="LightCraft da ArtCraft" src={"/lightcraft/index.html?host=parent&v=2" + (editorCompat ? "&workers=0&store=idb" : "")} className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
+          {editorError && <div role="alert" className="bg-red-950 p-3 text-sm"><p>{editorError}</p><Button className="mt-2" onClick={() => { setEditorReady(false); setEditorError(""); setEditorCompat(true); if(editorRef.current) editorRef.current.src = "/lightcraft/index.html?host=parent&workers=1&store=idb&v=3&retry=" + Date.now(); }}>Reiniciar modo leve</Button></div>}
+          <iframe ref={editorRef} title="LightCraft da ArtCraft" src={"/lightcraft/index.html?host=parent&v=3" + (editorCompat ? "&workers=1&store=idb" : "")} className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
         </div>}
       </section>
+      {!editorOpen && <>
       <div>
         <p className="mb-3 text-sm font-bold uppercase tracking-widest">1. Escolha o dia</p>
         <div className="flex flex-wrap gap-3">
@@ -245,6 +247,7 @@ function Uploader() {
           ))}
         </div>
       </div>
+      </>}
     </div>
   );
 }
