@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, rmSync, writeFileSync, statSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, copyFileSync, cpSync, rmSync, writeFileSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -16,6 +16,6 @@ try {
  function find(dir){if(existsSync(join(dir,'index.html'))&&existsSync(join(dir,'lightcraft_web_bg.wasm')))return dir;for(const e of readdirSync(dir,{withFileTypes:true})){if(e.isDirectory()&&!['target','deps','build','incremental'].includes(e.name)){const r=find(join(dir,e.name));if(r)return r;}}}
  const root=find(join(temp,'files'));if(!root)throw Error('LightCraft web bundle missing');
  mkdirSync(out,{recursive:true});
- for(const e of readdirSync(root,{withFileTypes:true})){if(e.isFile()&&!/\.(br|gz)$/.test(e.name)&&statSync(join(root,e.name)).size<100*1024*1024)copyFileSync(join(root,e.name),join(out,e.name));}
+ cpSync(root,out,{recursive:true,filter:(src)=>! /\.(br|gz)$/.test(src)});
  console.log('Official LightCraft v0.22.0 installed');
 } catch(e){console.warn('LightCraft unavailable:',e.message);mkdirSync(out,{recursive:true});writeFileSync(join(out,'index.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><body style="background:#222;color:white;font:18px system-ui;padding:24px">Não foi possível instalar o LightCraft nesta versão do site.</body></html>');} finally {rmSync(temp,{recursive:true,force:true});}
