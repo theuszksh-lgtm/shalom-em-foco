@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Trash2, Upload, LogOut, SlidersHorizontal, ExternalLink } from "lucide-react";
+import { Trash2, Upload, LogOut, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { SiteHeader } from "@/components/SiteHeader";
@@ -126,6 +126,41 @@ function Uploader() {
   const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const photos = useQuery(photosQuery(day));
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorReady, setEditorReady] = useState(false);
+  const [editorError, setEditorError] = useState("");
+  const [editorDirty, setEditorDirty] = useState(false);
+  const editorRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== editorRef.current?.contentWindow) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "lightcraft:ready") { setEditorReady(true); setEditorError(""); }
+      if (msg.type === "lightcraft:failed") setEditorError("Não foi possível iniciar o LightCraft.");
+      if (msg.type === "lightcraft:dirty") setEditorDirty(msg.dirty === true);
+      if (msg.type === "lightcraft:save") {
+        if (typeof msg.name !== "string" || !(msg.bytes instanceof ArrayBuffer)) return;
+        const ext = msg.name.split(".").pop()?.toLowerCase();
+        const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : null;
+        if (!mime || msg.bytes.byteLength > 20 * 1024 * 1024) { toast.error("Exporte em JPG, PNG ou WEBP com até 20 MB."); return; }
+        const file = new File([msg.bytes], msg.name, {type: mime});
+        setFiles(current => [...current, file]);
+        toast.success("Foto editada adicionada à fila de envio.");
+      }
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+  useEffect(() => {
+    if (!editorOpen || editorReady) return;
+    const timer = window.setTimeout(() => setEditorError("O editor ainda não respondeu. Verifique a conexão ou recarregue o painel."), 45000);
+    return () => window.clearTimeout(timer);
+  }, [editorOpen, editorReady]);
+  const toggleEditor = () => {
+    if (editorOpen && editorDirty && !window.confirm("Há alterações ainda não salvas. Fechar o editor?")) return;
+    setEditorReady(false); setEditorError(""); setEditorDirty(false); setEditorOpen(!editorOpen);
+  };
 
   const upload = async () => {
     if (!files.length) return;
@@ -161,12 +196,14 @@ function Uploader() {
   return (
     <div className="space-y-8">
       <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-pop)]">
-        <div className="flex items-center gap-3">
-          <SlidersHorizontal className="h-7 w-7 text-primary" />
-          <div><h2 className="text-2xl font-bold">LightCraft</h2><p className="text-sm opacity-80">Editor de fotos da ArtCraft</p></div>
-        </div>
-        <p className="mt-3 text-sm">Abra o editor gratuito em outra aba, importe suas fotos, ajuste luz e cor, exporte em JPG e selecione os arquivos editados abaixo. O editor é gratuito e de código aberto, funciona melhor no computador e usa uma versão web hospedada independentemente. Não enviamos suas fotos automaticamente ao editor.</p>
-        <a href="https://artcrafttools.com/editor/lightcraft/?lang=pt" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground"><ExternalLink className="h-4 w-4" /> Abrir LightCraft da ArtCraft</a> <a href="https://www.getartcraft.com/apps/lightcraft" target="_blank" rel="noopener noreferrer" className="ml-3 inline-block text-sm underline">Site oficial / Download</a>
+        <div className="flex items-center gap-3"><SlidersHorizontal className="h-7 w-7 text-primary" /><div><h2 className="text-2xl font-bold">LightCraft · ArtCraft</h2><p className="text-sm opacity-80">Estúdio integrado de edição de fotos</p></div></div>
+        <p className="mt-3 text-sm">Edite no próprio navegador. Exporte em JPG, PNG ou WEBP para adicionar à fila de envio abaixo. A publicação continua dependendo do botão Enviar fotos.</p>
+        <Button className="mt-4" onClick={toggleEditor}>{editorOpen ? "Fechar estúdio" : "Abrir estúdio de edição"}</Button>
+        {editorOpen && <div className="fixed inset-0 z-50 flex flex-col bg-[#181818] text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="font-bold">LightCraft · Acamps {editorReady ? "• pronto" : "• iniciando"}</span><Button onClick={toggleEditor}>Voltar ao painel</Button></div>
+          {editorError && <p role="alert" className="bg-red-950 p-3 text-sm">{editorError}</p>}
+          <iframe ref={editorRef} title="LightCraft da ArtCraft" src="/lightcraft/index.html?host=parent" className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
+        </div>}
       </section>
       <div>
         <p className="mb-3 text-sm font-bold uppercase tracking-widest">1. Escolha o dia</p>
