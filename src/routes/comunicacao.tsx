@@ -127,6 +127,7 @@ function Uploader() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const photos = useQuery(photosQuery(day));
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorCompat, setEditorCompat] = useState(false);
   const [editorReady, setEditorReady] = useState(false);
   const [editorError, setEditorError] = useState("");
   const [editorDirty, setEditorDirty] = useState(false);
@@ -137,7 +138,7 @@ function Uploader() {
       const msg = event.data;
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "lightcraft:ready") { setEditorReady(true); setEditorError(""); }
-      if (msg.type === "lightcraft:failed") setEditorError("Não foi possível iniciar o LightCraft.");
+      if (msg.type === "lightcraft:failed") setEditorError(typeof msg.error === "string" ? "LightCraft: " + msg.error.slice(0, 500) : "Não foi possível iniciar o LightCraft.");
       if (msg.type === "lightcraft:dirty") setEditorDirty(msg.dirty === true);
       if (msg.type === "lightcraft:save") {
         if (typeof msg.name !== "string" || !(msg.bytes instanceof ArrayBuffer)) return;
@@ -159,7 +160,7 @@ function Uploader() {
   }, [editorOpen, editorReady]);
   const toggleEditor = () => {
     if (editorOpen && editorDirty && !window.confirm("Há alterações ainda não salvas. Fechar o editor?")) return;
-    setEditorReady(false); setEditorError(""); setEditorDirty(false); setEditorOpen(!editorOpen);
+    setEditorReady(false); setEditorError(""); setEditorDirty(false); setEditorCompat(/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)); setEditorOpen(!editorOpen);
   };
 
   const upload = async () => {
@@ -201,8 +202,8 @@ function Uploader() {
         <Button className="mt-4" onClick={toggleEditor}>{editorOpen ? "Fechar estúdio" : "Abrir estúdio de edição"}</Button>
         {editorOpen && <div className="fixed inset-0 z-50 flex flex-col bg-[#181818] text-white">
           <div className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="font-bold">LightCraft · Acamps {editorReady ? "• pronto" : "• iniciando"}</span><Button onClick={toggleEditor}>Voltar ao painel</Button></div>
-          {editorError && <p role="alert" className="bg-red-950 p-3 text-sm">{editorError}</p>}
-          <iframe ref={editorRef} title="LightCraft da ArtCraft" src="/lightcraft/index.html?host=parent" className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
+          {editorError && <div role="alert" className="bg-red-950 p-3 text-sm"><p>{editorError}</p><Button className="mt-2" onClick={() => { setEditorReady(false); setEditorError(""); setEditorCompat(true); if(editorRef.current) editorRef.current.src = "/lightcraft/index.html?host=parent&workers=0&store=idb&v=2&retry=" + Date.now(); }}>Tentar modo compatível</Button></div>}
+          <iframe ref={editorRef} title="LightCraft da ArtCraft" src={"/lightcraft/index.html?host=parent&v=2" + (editorCompat ? "&workers=0&store=idb" : "")} className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
         </div>}
       </section>
       <div>
