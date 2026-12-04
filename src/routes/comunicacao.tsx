@@ -163,10 +163,10 @@ function Uploader() {
       <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-pop)]">
         <div className="flex items-center gap-3">
           <SlidersHorizontal className="h-7 w-7 text-primary" />
-          <div><h2 className="text-2xl font-bold">LightCraft</h2><p className="text-sm opacity-80">Estúdio de edição de fotos</p></div>
+          <div><h2 className="text-2xl font-bold">LightCraft</h2><p className="text-sm opacity-80">Editor de fotos da ArtCraft</p></div>
         </div>
-        <p className="mt-3 text-sm">Abra o editor gratuito em outra aba, importe suas fotos, ajuste luz e cor, exporte em JPG e selecione os arquivos editados abaixo. A edição manual é gratuita; recursos de IA são opcionais. Não enviamos suas fotos automaticamente ao editor.</p>
-        <a href="https://lightcraft.run/" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground"><ExternalLink className="h-4 w-4" /> Abrir LightCraft</a>
+        <p className="mt-3 text-sm">Abra o editor gratuito em outra aba, importe suas fotos, ajuste luz e cor, exporte em JPG e selecione os arquivos editados abaixo. O editor é gratuito e de código aberto, funciona melhor no computador e usa uma versão web hospedada independentemente. Não enviamos suas fotos automaticamente ao editor.</p>
+        <a href="https://artcrafttools.com/editor/lightcraft/?lang=pt" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground"><ExternalLink className="h-4 w-4" /> Abrir LightCraft da ArtCraft</a> <a href="https://www.getartcraft.com/apps/lightcraft" target="_blank" rel="noopener noreferrer" className="ml-3 inline-block text-sm underline">Site oficial / Download</a>
       </section>
       <div>
         <p className="mb-3 text-sm font-bold uppercase tracking-widest">1. Escolha o dia</p>
