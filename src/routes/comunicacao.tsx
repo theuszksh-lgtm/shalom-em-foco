@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { Trash2, Upload, LogOut, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
+import { AcampsEditor } from "@/components/AcampsEditor";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,42 +129,6 @@ function Uploader() {
 
   const [editorOpen, setEditorOpen] = useState(false);
   const photos = useQuery({ ...photosQuery(day), enabled: !editorOpen });
-  const [editorCompat, setEditorCompat] = useState(false);
-  const [editorReady, setEditorReady] = useState(false);
-  const [editorError, setEditorError] = useState("");
-  const [editorDirty, setEditorDirty] = useState(false);
-  const editorRef = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    const receive = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.source !== editorRef.current?.contentWindow) return;
-      const msg = event.data;
-      if (!msg || typeof msg !== "object") return;
-      if (msg.type === "lightcraft:ready") { setEditorReady(true); setEditorError(""); }
-      if (msg.type === "lightcraft:failed") setEditorError(typeof msg.error === "string" ? "LightCraft: " + msg.error.slice(0, 500) : "Não foi possível iniciar o LightCraft.");
-      if (msg.type === "lightcraft:dirty") setEditorDirty(msg.dirty === true);
-      if (msg.type === "lightcraft:save") {
-        if (typeof msg.name !== "string" || !(msg.bytes instanceof ArrayBuffer)) return;
-        const ext = msg.name.split(".").pop()?.toLowerCase();
-        const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : null;
-        if (!mime || msg.bytes.byteLength > 20 * 1024 * 1024) { toast.error("Exporte em JPG, PNG ou WEBP com até 20 MB."); return; }
-        const file = new File([msg.bytes], msg.name, {type: mime});
-        setFiles(current => [...current, file]);
-        toast.success("Foto editada adicionada à fila de envio.");
-      }
-    };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
-  }, []);
-  useEffect(() => {
-    if (!editorOpen || editorReady) return;
-    const timer = window.setTimeout(() => setEditorError("O editor ainda não respondeu. Verifique a conexão ou recarregue o painel."), 45000);
-    return () => window.clearTimeout(timer);
-  }, [editorOpen, editorReady]);
-  const toggleEditor = () => {
-    if (editorOpen && editorDirty && !window.confirm("Há alterações ainda não salvas. Fechar o editor?")) return;
-    setEditorReady(false); setEditorError(""); setEditorDirty(false); setEditorCompat(/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)); setEditorOpen(!editorOpen);
-  };
-
   const upload = async () => {
     if (!files.length) return;
     const { data: u } = await supabase.auth.getUser();
@@ -198,14 +163,10 @@ function Uploader() {
   return (
     <div className="space-y-8">
       <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-pop)]">
-        <div className="flex items-center gap-3"><SlidersHorizontal className="h-7 w-7 text-primary" /><div><h2 className="text-2xl font-bold">LightCraft · ArtCraft</h2><p className="text-sm opacity-80">Estúdio integrado de edição de fotos</p></div></div>
-        <p className="mt-3 text-sm">Edite no próprio navegador. No celular, prefira JPG e poucas fotos por vez; arquivos RAW grandes exigem mais memória. Exporte em JPG, PNG ou WEBP para adicionar à fila de envio abaixo. A publicação continua dependendo do botão Enviar fotos.</p>
-        <Button className="mt-4" onClick={toggleEditor}>{editorOpen ? "Fechar estúdio" : "Abrir estúdio de edição"}</Button>
-        {editorOpen && <div className="fixed inset-0 z-50 flex flex-col bg-[#181818] text-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3"><span className="font-bold">LightCraft · Acamps {editorReady ? "• pronto" : "• iniciando"}</span><Button onClick={toggleEditor}>Voltar ao painel</Button></div>
-          {editorError && <div role="alert" className="bg-red-950 p-3 text-sm"><p>{editorError}</p><Button className="mt-2" onClick={() => { setEditorReady(false); setEditorError(""); setEditorCompat(true); if(editorRef.current) editorRef.current.src = "/lightcraft/index.html?host=parent&workers=1&store=idb&v=3&retry=" + Date.now(); }}>Reiniciar modo leve</Button></div>}
-          <iframe ref={editorRef} title="LightCraft da ArtCraft" src={"/lightcraft/index.html?host=parent&v=3" + (editorCompat ? "&workers=1&store=idb" : "")} className="min-h-0 w-full flex-1 border-0" allow="fullscreen; clipboard-read; clipboard-write" />
-        </div>}
+        <div className="flex items-center gap-3"><SlidersHorizontal className="h-7 w-7 text-primary" /><div><h2 className="text-2xl font-bold">Acamps Studio</h2><p className="text-sm opacity-80">Editor próprio de fotografia</p></div></div>
+        <p className="mt-3 text-sm">Ajuste luz e cores, aplique presets e edite em lote. As fotos são processadas no seu dispositivo e só são publicadas ao confirmar o envio.</p>
+        <Button className="mt-4" disabled={!!progress} onClick={()=>setEditorOpen(true)}>Abrir estúdio de edição</Button>
+        {editorOpen && <AcampsEditor initialFiles={files} onClose={()=>setEditorOpen(false)} onSave={edited=>{setFiles(edited);setEditorOpen(false);}} />}
       </section>
       {!editorOpen && <>
       <div>
