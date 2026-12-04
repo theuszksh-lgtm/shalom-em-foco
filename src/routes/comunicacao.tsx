@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Trash2, Upload, LogOut } from "lucide-react";
+import { Trash2, Upload, LogOut, SlidersHorizontal, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { SiteHeader } from "@/components/SiteHeader";
@@ -33,15 +33,22 @@ function Comunicacao() {
   const [ready, setReady] = useState(false);
   const [member, setMember] = useState("");
   const [busy, setBusy] = useState(false);
-  const members = ["Lise", "Matheus", "Maria Clara", "Lucas Gomes", "Enzo"];
-  const choose = async (name: string) => {
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const choose = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy || !name.trim() || !password) return;
     setBusy(true);
     try {
       if (!session) {
         const { error } = await supabase.auth.signInAnonymously();
         if (error) { toast.error("Acesso indisponível: a autenticação anônima precisa estar habilitada."); return; }
       }
-      setMember(name);
+      const { data, error } = await supabase.rpc("claim_team_role", { _code: password });
+      if (error || !data) { toast.error("Senha inválida ou acesso indisponível."); return; }
+      setMember(name.trim());
+      setPassword("");
+      toast.success("Acesso liberado!");
     } catch { toast.error("Não foi possível acessar."); } finally { setBusy(false); }
   };
   useEffect(() => {
@@ -57,7 +64,17 @@ function Comunicacao() {
         <div className="mx-auto max-w-lg text-center"><span className="rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-widest text-[#075a70]">Equipe de fotografia</span><h1 className="mt-5 text-6xl uppercase text-primary">ACAMP’S 2K27.1</h1><p className="mt-2 font-display text-2xl uppercase">Um pedacinho do céu</p></div>
         <p className="mt-4 text-center text-foreground/85">Área exclusiva da equipe de comunicação do retiro para enviar as fotos de cada dia.</p>
         <div className="mt-8">
-          {!ready ? <p>Carregando...</p> : !member || !session ? <div className="mx-auto max-w-md rounded-2xl border border-white/20 bg-card p-6"><h2 className="text-3xl uppercase text-primary">Quem está enviando?</h2><p className="mt-2">Selecione seu nome na equipe.</p><div className="mt-5 grid gap-2">{members.map(name => <Button key={name} disabled={busy} onClick={() => choose(name)} className="h-14 text-lg font-bold">{name}</Button>)}</div></div> : <TeamGate userId={session.user.id} email={member} onExit={() => setMember("")} />}
+          {!ready ? <p>Carregando...</p> : !member || !session ? (
+            <form onSubmit={choose} className="mx-auto max-w-md rounded-2xl border border-white/20 bg-card p-6">
+              <h2 className="text-3xl uppercase text-primary">Acesso da equipe</h2>
+              <p className="mt-2 text-sm">Informe seu nome e a senha da equipe de comunicação.</p>
+              <label htmlFor="photographer-name" className="mt-5 block text-sm font-semibold">Seu nome</label>
+              <Input id="photographer-name" autoComplete="name" value={name} onChange={e => setName(e.target.value)} maxLength={100} required placeholder="Digite seu nome completo" className="mt-2" />
+              <label htmlFor="team-password" className="mt-4 block text-sm font-semibold">Senha da equipe</label>
+              <Input id="team-password" autoComplete="current-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Digite a senha" className="mt-2" />
+              <Button type="submit" disabled={busy || !name.trim() || !password} className="mt-5 w-full font-bold">{busy ? "Entrando..." : "Entrar"}</Button>
+            </form>
+          ) : <TeamGate userId={session.user.id} email={member} onExit={() => { setMember(""); setName(""); setPassword(""); }} />}
         </div>
       </main>
     </div>
@@ -143,6 +160,14 @@ function Uploader() {
 
   return (
     <div className="space-y-8">
+      <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-pop)]">
+        <div className="flex items-center gap-3">
+          <SlidersHorizontal className="h-7 w-7 text-primary" />
+          <div><h2 className="text-2xl font-bold">LightCraft</h2><p className="text-sm opacity-80">Estúdio de edição de fotos</p></div>
+        </div>
+        <p className="mt-3 text-sm">Abra o editor gratuito em outra aba, importe suas fotos, ajuste luz e cor, exporte em JPG e selecione os arquivos editados abaixo. A edição manual é gratuita; recursos de IA são opcionais. Não enviamos suas fotos automaticamente ao editor.</p>
+        <a href="https://lightcraft.run/" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground"><ExternalLink className="h-4 w-4" /> Abrir LightCraft</a>
+      </section>
       <div>
         <p className="mb-3 text-sm font-bold uppercase tracking-widest">1. Escolha o dia</p>
         <div className="flex flex-wrap gap-3">
