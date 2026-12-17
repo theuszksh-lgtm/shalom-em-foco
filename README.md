@@ -1,24 +1,28 @@
 # Shalom em Foco
 
-Faça um site de fotos oficiais para o nosso acampamento de jovens shalom,proporcionado pela comunidade catolica shalom,com aba para o pessoal que esta na comunicaçao do retiro para fazer os uploads com a opcao de fazer o upload em cada dia,obs sao 5 dias
+## O que é
 
-This project was built with [Lovable](https://lovable.dev).
+Plataforma de fotografia para retiros e acampamentos de jovens da Comunidade Católica Shalom.
 
-## Build with Lovable
+## Objetivo
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/aed362dc-8535-42c1-ac93-58e73ff96a0c).
+Centralizar registros fotográficos e facilitar o trabalho da equipe de comunicação, permitindo organizar fotos por dia e disponibilizá-las aos participantes.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Funcionalidades e escopo
 
-## Development
+Galeria de fotos, organização por dia de evento e área de envio para a comunicação.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Desenvolvimento
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+Projeto original da plataforma; desenvolvimento individual. Projeto iniciado com auxílio do Lovable e mantido via GitHub.
+
+Para projetos com a estrutura web disponível, instale Node.js e npm e execute:
+
+```bash
+git clone https://github.com/theuszksh-lgtm/shalom-em-foco.git
+cd shalom-em-foco
+npm install
 npm run dev
 ```
+
+A configuração de serviços externos, quando necessária, deve ser feita localmente, sem publicar credenciais. Utilize somente fotografias, fontes e elementos gráficos autorizados.
